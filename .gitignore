@@ -1,0 +1,34 @@
+## Visual Studio & Rider
+.vs/
+.idea/
+*.user
+*.userosscache
+*.sln.docstates
+
+## Compilação e Artefatos (.NET)
+[Bb]in/
+[Oo]bj/
+[Log]/
+*.log
+
+## Publicação e Pacotes
+.nuget/
+*.nuget.props
+*.nuget.targets
+project.lock.json
+project.fragment.lock.json
+
+## Configurações Locais e Segredos (Não commit suas chaves)
+appsettings.Development.json
+appsettings.Local.json
+.secrets.json
+
+## Sistema Operacional
+.DS_Store
+Thumbs.db
+
+## Infraestrutura Local e Docker (Redis/Database persistência local)
+.db-data/
+.redis-data/
+.docker/
+docker-compose.override.yml

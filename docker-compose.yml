@@ -1,0 +1,86 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: fluxo-de-caixa-sqlserver
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=Your_strong_P@ssw0rd
+      - MSSQL_PID=Express
+    ports:
+      - 1433:1433
+    healthcheck:
+      test: ["CMD", "/opt/mssql-tools/bin/sqlcmd", "-S", "localhost", "-U", "sa", "-P", "Your_strong_P@ssw0rd", "-Q", "SELECT 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3.12-management
+    container_name: fluxo-de-caixa-rabbitmq
+    ports:
+      - 5672:5672
+      - 15672:15672
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "status"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: fluxo-de-caixa-redis
+    ports:
+      - 6379:6379
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  lancamento-api:
+    build:
+      context: ./Lacamento/FluxoCaixa.Lancamento.Api
+      dockerfile: Dockerfile
+    container_name: fluxo-de-caixa-lancamento-api
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_URLS=http://+:80
+      - ConnectionStrings__Lancamento=Server=sqlserver,1433;Database=FluxoCaixaLancamento;User Id=sa;Password=Your_strong_P@ssw0rd;TrustServerCertificate=True;
+      - Redis__Configuration=redis:6379
+      - ConnectionStrings__RabbitMq=rabbitmq://guest:guest@rabbitmq:5672/
+    ports:
+      - 5000:80
+
+  consolidado-worker:
+    build:
+      context: ./ConsolidadoDiario/entrypoint/FluxoCaixa.ConsolidadoDiario.Worker
+      dockerfile: Dockerfile
+    container_name: fluxo-de-caixa-consolidado-worker
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      sqlserver:
+        condition: service_healthy
+    environment:
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__VirtualHost=/
+      - RabbitMQ__Username=guest
+      - RabbitMQ__Password=guest
+      - RabbitMQ__QueueName=consolidado-lancamento
+      - ConnectionStrings__ConsolidadoDiario=Server=sqlserver,1433;Database=FluxoCaixaConsolidadoDiario;User Id=sa;Password=Your_strong_P@ssw0rd;TrustServerCertificate=True;
+      - Redis__Configuration=redis:6379
+
+networks:
+  default:
+    name: fluxo-de-caixa-net

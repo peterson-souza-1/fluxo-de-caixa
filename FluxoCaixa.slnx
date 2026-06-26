@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/ConsolidadoDiario/" />
+  <Folder Name="/ConsolidadoDiario/core/">
+    <Project Path="ConsolidadoDiario/core/FluxoCaixa.ConsolidadoDiario.Application/FluxoCaixa.ConsolidadoDiario.Application.csproj" />
+    <Project Path="ConsolidadoDiario/core/FluxoCaixa.ConsolidadoDiario.Domain/FluxoCaixa.ConsolidadoDiario.Domain.csproj" />
+  </Folder>
+  <Folder Name="/ConsolidadoDiario/entrypoint/">
+    <Project Path="ConsolidadoDiario/entrypoint/FluxoCaixa.ConsolidadoDiario.Api/FluxoCaixa.ConsolidadoDiario.Api.csproj" />
+    <Project Path="ConsolidadoDiario/entrypoint/FluxoCaixa.ConsolidadoDiario.Worker/FluxoCaixa.ConsolidadoDiario.Worker.csproj" />
+  </Folder>
+  <Folder Name="/ConsolidadoDiario/infra/">
+    <Project Path="ConsolidadoDiario/infra/FluxoCaixa.ConsolidadoDiario.Infra/FluxoCaixa.ConsolidadoDiario.Infra.csproj" />
+  </Folder>
+  <Folder Name="/ConsolidadoDiario/tests/">
+    <Project Path="ConsolidadoDiario/tests/FluxoCaixa.ConsolidadoDiario.Tests/FluxoCaixa.ConsolidadoDiario.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Lacamento/">
+    <Project Path="Lacamento/FluxoCaixa.Lancamento.Api/FluxoCaixa.Lancamento.Api.csproj" />
+    <Project Path="Lacamento/FluxoCaixa.Lancamento.Tests/FluxoCaixa.Lancamento.Tests.csproj" />
+  </Folder>
+</Solution>
