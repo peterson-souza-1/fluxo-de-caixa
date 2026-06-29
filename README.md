@@ -219,20 +219,3 @@ Consulte [SETUP_MIGRATIONS.md](SETUP_MIGRATIONS.md) para detalhes sobre projetos
 | Entity Framework Core | 10.0 | ORM |
 | xUnit | - | Framework de testes |
 
-## 🤝 Contribuindo
-
-1. Crie um branch para sua feature: `git checkout -b feature/sua-feature`
-2. Faça suas alterações e testes
-3. Commit com mensagem descritiva: `git commit -m 'Add: descrição da feature'`
-4. Push para o branch: `git push origin feature/sua-feature`
-5. Abra um Pull Request
-
-## 📄 Licença
-
-Este projeto está sob licença MIT.
-
----
-
-**Status**: ✅ Production Ready  
-**Cobertura de Testes**: 100% (regra de negócio)  
-**Desenvolvido com ❤️ usando .NET 10 e Clean Architecture**
