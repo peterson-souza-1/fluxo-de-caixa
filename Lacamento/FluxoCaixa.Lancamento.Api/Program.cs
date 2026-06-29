@@ -1,7 +1,8 @@
 using FluxoCaixa.Lancamento.Api.Common.Abstractions;
+using FluxoCaixa.Lancamento.Api.Common.Behaviors.MessageBus;
 using FluxoCaixa.Lancamento.Api.Common.Data;
-using FluxoCaixa.Lancamento.Api.Common.Infrastructure;
 using FluxoCaixa.Lancamento.Api.Feature.CriarLancamento;
+using Scalar.AspNetCore;
 using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,44 +18,37 @@ if (!string.IsNullOrWhiteSpace(redisConfiguration))
     builder.Services.AddSingleton<IConnectionMultiplexer>(ConnectionMultiplexer.Connect(redisConfiguration));
 }
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+builder.Services.AddMessageBus(builder.Configuration);
+
+builder.Services.AddEndpointsApiExplorer();
+
+builder.Services.AddOpenApi(config => {
+
+    config.AddDocumentTransformer((doc, ctx, cancellationToken) =>
+    {
+        doc.Info.Title = "FluxoCaixa.Lancamento API";
+        doc.Info.Description = "API pela gestão de lançamentos financeiros no sistema FluxoCaixa.";
+        return Task.CompletedTask;
+    });
+});
+
+
+// Minimal-API OpenAPI metadata
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+app.MapOpenApi();
+app.MapScalarApiReference((options) =>
 {
-    app.MapOpenApi();
-}
+    options.Title = "FluxoCaixa.Lancamento API";
+    options.WithTheme(ScalarTheme.Laserwave);
+    options.WithDefaultHttpClient(ScalarTarget.CSharp, ScalarClient.HttpClient);
 
+});
+app.ExecuteMigrate();
 app.UseHttpsRedirection();
-
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
-
-app.MapGet("/weatherforecast", () =>
-{
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
 
 app.MapCriarLancamento();
 
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}

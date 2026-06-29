@@ -1,6 +1,7 @@
 using FluxoCaixa.Lancamento.Api.Common;
 using FluxoCaixa.Lancamento.Api.Common.Abstractions;
 using FluxoCaixa.Lancamento.Api.Common.Domain;
+using LancamentoCriado;
 
 namespace FluxoCaixa.Lancamento.Api.Feature.CriarLancamento;
 
@@ -27,7 +28,8 @@ public class CriarLancamentoHandler
             request.CorrelationId,
             request.Valor,
             request.Tipo,
-            request.Descricao);
+            request.Descricao,
+            request.DataCriacao);
 
         await _storage.SaveLancamentoAsync(entity, cancellationToken);
 
@@ -41,21 +43,20 @@ public class CriarLancamentoHandler
 
         await _messageBus.PublishAsync(@event, cancellationToken);
 
-        var response = new CriarLancamentoResponse(entity.Id, entity.CorrelationId, entity.Valor, entity.Tipo);
+        var response = new CriarLancamentoResponse(entity.CorrelationId);
         return Result<CriarLancamentoResponse>.Ok(response);
     }
 
     private static Result<CriarLancamentoResponse>? ValidateRequest(CriarLancamentoRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.CorrelationId))
-            return Result<CriarLancamentoResponse>.Fail("CorrelationId cannot be empty", ResultStatus.ValidationError);
+            return Result<CriarLancamentoResponse>.Fail("CorrelationId não pode estar em branco", ResultStatus.ValidationError);
 
         if (request.Valor <= 0)
-            return Result<CriarLancamentoResponse>.Fail("Valor must be greater than zero", ResultStatus.ValidationError);
+            return Result<CriarLancamentoResponse>.Fail("Valor deve ser maior que zero", ResultStatus.ValidationError);
 
-        if (string.IsNullOrWhiteSpace(request.Tipo))
-            return Result<CriarLancamentoResponse>.Fail("Tipo cannot be empty", ResultStatus.ValidationError);
-
+        if(request.Tipo is null || !request.Tipo.Equals("entrada", StringComparison.OrdinalIgnoreCase) && !request.Tipo.Equals("saida", StringComparison.OrdinalIgnoreCase))
+            return Result<CriarLancamentoResponse>.Fail("Tipo deve ser 'entrada' ou 'saida", ResultStatus.ValidationError);
         return null;
     }
 }

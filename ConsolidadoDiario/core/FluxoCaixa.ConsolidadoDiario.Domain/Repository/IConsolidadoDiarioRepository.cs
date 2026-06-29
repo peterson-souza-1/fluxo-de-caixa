@@ -9,4 +9,6 @@ public interface IConsolidadoDiarioRepository
 
     Task<SaldoDiario?> GetUltimoSaldoDiarioAsync(CancellationToken cancellationToken);
     Task<IEnumerable<SaldoDiario>> ConsultarPorPeriodo(DateTime dataInicio, DateTime dataFim);
+    Task<bool> CriarLockAsync(string correlationId, TimeSpan expiration);
+    Task RemoverLock(string correlationId);
 }

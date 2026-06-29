@@ -1,4 +1,5 @@
 using FluxoCaixa.Lancamento.Api.Feature.CriarLancamento;
+using LancamentoCriado;
 
 namespace FluxoCaixa.Lancamento.Tests.Features.CriarLancamento;
 
@@ -7,32 +8,28 @@ public class CriarLancamentoModelsTests
     [Fact]
     public void CriarLancamentoRequest_ShouldCreateInstance()
     {
+        var now = DateTime.UtcNow;
         var request = new CriarLancamentoRequest(
             "corr-123",
             100,
             "ENTRADA",
-            "Test");
+            "Test",
+            now);
 
         Assert.Equal("corr-123", request.CorrelationId);
         Assert.Equal(100, request.Valor);
         Assert.Equal("ENTRADA", request.Tipo);
         Assert.Equal("Test", request.Descricao);
+        Assert.Equal(now, request.DataCriacao);
     }
 
     [Fact]
     public void CriarLancamentoResponse_ShouldCreateInstance()
     {
         var id = Guid.NewGuid();
-        var response = new CriarLancamentoResponse(
-            id,
-            "corr-456",
-            -50,
-            "SAIDA");
+        var response = new CriarLancamentoResponse("corr-456");
 
-        Assert.Equal(id, response.Id);
         Assert.Equal("corr-456", response.CorrelationId);
-        Assert.Equal(-50, response.Valor);
-        Assert.Equal("SAIDA", response.Tipo);
     }
 
     [Fact]
@@ -59,9 +56,10 @@ public class CriarLancamentoModelsTests
     [Fact]
     public void CriarLancamentoRequest_RecordEquality()
     {
-        var request1 = new CriarLancamentoRequest("corr-123", 100, "ENTRADA", "Test");
-        var request2 = new CriarLancamentoRequest("corr-123", 100, "ENTRADA", "Test");
-        var request3 = new CriarLancamentoRequest("corr-456", 100, "ENTRADA", "Test");
+        var now = DateTime.UtcNow;
+        var request1 = new CriarLancamentoRequest("corr-123", 100, "ENTRADA", "Test", now);
+        var request2 = new CriarLancamentoRequest("corr-123", 100, "ENTRADA", "Test", now);
+        var request3 = new CriarLancamentoRequest("corr-456", 100, "ENTRADA", "Test", now);
 
         Assert.Equal(request1, request2);
         Assert.NotEqual(request1, request3);
@@ -71,9 +69,9 @@ public class CriarLancamentoModelsTests
     public void CriarLancamentoResponse_RecordEquality()
     {
         var id1 = Guid.NewGuid();
-        var response1 = new CriarLancamentoResponse(id1, "corr-123", 100, "ENTRADA");
-        var response2 = new CriarLancamentoResponse(id1, "corr-123", 100, "ENTRADA");
-        var response3 = new CriarLancamentoResponse(id1, "corr-123", 50, "ENTRADA");
+        var response1 = new CriarLancamentoResponse("corr-123");
+        var response2 = new CriarLancamentoResponse("corr-123");
+        var response3 = new CriarLancamentoResponse("corr-456");
 
         Assert.Equal(response1, response2);
         Assert.NotEqual(response1, response3);
@@ -95,7 +93,8 @@ public class CriarLancamentoModelsTests
     [Fact]
     public void CriarLancamentoRequest_ToString()
     {
-        var request = new CriarLancamentoRequest("corr-123", 100, "ENTRADA", "Test");
+        var now = DateTime.UtcNow;
+        var request = new CriarLancamentoRequest("corr-123", 100, "ENTRADA", "Test", now);
         var str = request.ToString();
 
         Assert.Contains("corr-123", str);

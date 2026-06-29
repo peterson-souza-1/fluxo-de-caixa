@@ -1,10 +1,12 @@
+using FluxoCaixa.ConsolidadoDiario.Application.UseCases.SalvarSaldoDiario;
+using FluxoCaixa.ConsolidadoDiario.Infra.DependencyInjection;
 using FluxoCaixa.ConsolidadoDiario.Worker;
 using FluxoCaixa.ConsolidadoDiario.Worker.Consumer.ConsumirLancamento;
 using MassTransit;
 
 var builder = Host.CreateApplicationBuilder(args);
 
-builder.Services.AddHostedService<Worker>();
+builder.Services.AddScoped<SalvarSaldoDiarioUseCase>();
 builder.Services.AddMassTransit(x =>
 {
     x.AddConsumer<ConsumirLancamentoConsumer>();
@@ -26,10 +28,6 @@ builder.Services.AddMassTransit(x =>
 
         cfg.UseMessageRetry(r => r.Immediate(3).Ignore<ArgumentException>());
 
-        cfg.UseDelayedRedelivery(r => r.Intervals(TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(15)));
-
-        cfg.ConfigureEndpoints(context);
-
         cfg.ReceiveEndpoint(queueName, e =>
         {
             e.ConfigureConsumer<ConsumirLancamentoConsumer>(context);
@@ -37,8 +35,12 @@ builder.Services.AddMassTransit(x =>
             e.SetQueueArgument("x-dead-letter-exchange", $"{queueName}-dlq");
             e.SetQueueArgument("x-dead-letter-routing-key", $"{queueName}-dlq");
         });
+
+        cfg.ConfigureEndpoints(context);
     });
 });
+
+builder.Services.AddConsolidadoDiarioInfra(builder.Configuration);
 
 var host = builder.Build();
 host.Run();

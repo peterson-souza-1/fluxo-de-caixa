@@ -16,55 +16,25 @@ public class ConsolidadoDiarioRepository : IConsolidadoDiarioRepository
         _redis = redis;
     }
 
-    public async Task<SaldoDiario?> GetSaldoDiarioAsync(DateTime data, CancellationToken cancellationToken)
+    public Task<SaldoDiario?> GetSaldoDiarioAsync(DateTime data, CancellationToken cancellationToken)
     {
-        var start = data.Date;
-        var end = start.AddDays(1);
-        return await _context.SaldosDiarios
-            .Where(x => x.Data >= start && x.Data < end)
+        return  _context.SaldosDiarios
+            .Where(x => x.Data == data.Date)
             .OrderByDescending(x => x.TimeStamp)
             .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task SaveSaldoDiarioAsync(SaldoDiario saldoDiario, CancellationToken cancellationToken)
     {
-        var db = _redis.GetDatabase();
-        var lockKey = $"lock:saldo:{saldoDiario.Data:yyyyMMdd}";
-        var lockValue = Guid.NewGuid().ToString();
-
-        var acquired = await db.StringSetAsync(lockKey, lockValue, TimeSpan.FromSeconds(30), When.NotExists);
-        if (!acquired)
-            throw new InvalidOperationException("Não foi possível adquirir o lock para salvar o saldo.");
-
-        try
-        {
-            // Append-only: always insert a new record (do not update existing Saldo)
-            _context.SaldosDiarios.Add(saldoDiario);
-            await _context.SaveChangesAsync(cancellationToken);
-
-            // Publish event via Redis Pub/Sub (optional)
-            var channel = new RedisChannel("saldodiario:salvo", RedisChannel.PatternMode.Literal);
-            await db.PublishAsync(channel, System.Text.Json.JsonSerializer.Serialize(saldoDiario));
-        }
-        finally
-        {
-            var script = @"
-if redis.call('get', KEYS[1]) == ARGV[1] then
-    return redis.call('del', KEYS[1])
-else
-    return 0
-end";
-
-            await db.ScriptEvaluateAsync(script, new RedisKey[] { lockKey }, new RedisValue[] { lockValue });
-        }
-    }
+        _context.SaldosDiarios.Add(saldoDiario);
+        await _context.SaveChangesAsync(cancellationToken);
+     }
 
     public async Task<SaldoDiario?> GetUltimoSaldoDiarioAsync(CancellationToken cancellationToken)
     {
         return await _context.SaldosDiarios.OrderByDescending(x => x.TimeStamp).FirstOrDefaultAsync(cancellationToken);
     }
-
-    public async Task<IEnumerable<SaldoDiario>> ConsultarPorPeriodo(DateTime dataInicio, DateTime dataFim)
+        public async Task<IEnumerable<SaldoDiario>> ConsultarPorPeriodo(DateTime dataInicio, DateTime dataFim)
     {
         // Return latest record per day (group by date and pick max TimeStamp)
         var items = await _context.SaldosDiarios
@@ -74,5 +44,20 @@ end";
             .ToListAsync();
 
         return items;
+    }
+
+    public Task<bool> CriarLockAsync(string correlationId, TimeSpan expiration)
+    {
+        var db = _redis.GetDatabase();
+        var lockKey = $"lock:saldo:{correlationId}";
+        var lockValue = Guid.NewGuid().ToString();
+        return db.StringSetAsync(lockKey, lockValue, expiration, When.NotExists);
+    }
+
+    public Task RemoverLock(string correlationId)
+    {
+        var db = _redis.GetDatabase();
+        var lockKey = $"lock:saldo:{correlationId}";
+        return db.KeyDeleteAsync(lockKey);
     }
 }

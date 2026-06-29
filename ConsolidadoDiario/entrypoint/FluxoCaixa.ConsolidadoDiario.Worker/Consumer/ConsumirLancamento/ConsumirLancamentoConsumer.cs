@@ -1,4 +1,7 @@
-using FluxoCaixa.Lancamento.Api.Feature.CriarLancamento;
+
+using FluxoCaixa.ConsolidadoDiario.Application.UseCases.SalvarSaldoDiario;
+using FluxoCaixa.ConsolidadoDiario.Domain.Repository;
+using LancamentoCriado;
 using MassTransit;
 
 namespace FluxoCaixa.ConsolidadoDiario.Worker.Consumer.ConsumirLancamento;
@@ -6,34 +9,39 @@ namespace FluxoCaixa.ConsolidadoDiario.Worker.Consumer.ConsumirLancamento;
 public class ConsumirLancamentoConsumer : IConsumer<LancamentoCriadoEvent>
 {
     private readonly ILogger<ConsumirLancamentoConsumer> _logger;
-
-    public ConsumirLancamentoConsumer(ILogger<ConsumirLancamentoConsumer> logger)
+    private readonly SalvarSaldoDiarioUseCase _salvarSaldoUseCase;
+    private readonly IConsolidadoDiarioRepository _consolidadoDiarioRepository;
+    public ConsumirLancamentoConsumer(ILogger<ConsumirLancamentoConsumer> logger, SalvarSaldoDiarioUseCase salvarSaldoUseCase, IConsolidadoDiarioRepository consolidadoDiarioRepository )
     {
         _logger = logger;
+        _salvarSaldoUseCase = salvarSaldoUseCase;
+        _consolidadoDiarioRepository = consolidadoDiarioRepository;
     }
 
-    public Task Consume(ConsumeContext<LancamentoCriadoEvent> context)
+    public async Task Consume(ConsumeContext<LancamentoCriadoEvent> context)
     {
         var mensagem = context.Message;
-        var lancamento = new LancamentoConsumido
-        {
-            Id = mensagem.Id,
-            CorrelationId = mensagem.CorrelationId,
-            Valor = mensagem.Valor,
-            Tipo = mensagem.Tipo,
-            Descricao = mensagem.Descricao,
-            DataCriacao = mensagem.DataCriacao
-        };
 
         _logger.LogInformation(
             "Lancamento recebido: Id={Id}, CorrelationId={CorrelationId}, Valor={Valor}, Tipo={Tipo}, Descricao={Descricao}, DataCriacao={DataCriacao}",
-            lancamento.Id,
-            lancamento.CorrelationId,
-            lancamento.Valor,
-            lancamento.Tipo,
-            lancamento.Descricao,
-            lancamento.DataCriacao);
+            mensagem.Id,
+            mensagem.CorrelationId,
+            mensagem.Valor,
+            mensagem.Tipo,
+            mensagem.Descricao,
+            mensagem.DataCriacao);
 
-        return Task.CompletedTask;
-    }
+        if(!await _consolidadoDiarioRepository.CriarLockAsync(mensagem.CorrelationId, TimeSpan.FromMinutes(5)))
+        {
+            _logger.LogWarning("Não foi possível criar o lock {CorrelationId}", mensagem.CorrelationId);
+            return;
+        }
+
+        var request = new SalvarSaldoDiarioRequest(mensagem.DataCriacao.Date, mensagem.Valor, mensagem.CorrelationId.ToString());
+
+        await _salvarSaldoUseCase.ExecuteAsync(request, context.CancellationToken);
+
+        _logger.LogInformation("Solicitação de consolidação enviada para o dia {Data}", request.Data.ToShortDateString());
+        await _consolidadoDiarioRepository.RemoverLock(mensagem.CorrelationId);
+        }
 }

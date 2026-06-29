@@ -22,5 +22,6 @@ public class SaldoDiarioMap : IEntityTypeConfiguration<SaldoDiario>
         builder.Property(x => x.TimeStamp).IsRequired();
         builder.HasIndex(x => x.TimeStamp);
         builder.HasIndex( (x) => new { x.Data, x.TimeStamp }).IsUnique();
+        builder.HasIndex(x => x.CorrelationId).IsUnique();
     }
 }

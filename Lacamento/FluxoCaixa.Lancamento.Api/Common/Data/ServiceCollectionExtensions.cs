@@ -17,4 +17,12 @@ public static class ServiceCollectionExtensions
 
         return services;
     }
+
+    public static WebApplication ExecuteMigrate(this WebApplication app)
+    {
+        using var scope = app.Services.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<LancamentoDbContext>();
+        dbContext.Database.Migrate();
+        return app;
+    }
 }

@@ -13,7 +13,7 @@ public class LancamentoDomain
     {
     }
 
-    public static LancamentoDomain Criar(string correlationId, decimal valor, string tipo, string descricao)
+    public static LancamentoDomain Criar(string correlationId, decimal valor, string tipo, string descricao, DateTime data)
     {
         var normalizedTipo = tipo?.Trim() ?? string.Empty;
         var normalizedValor = normalizedTipo.Equals("SAIDA", StringComparison.OrdinalIgnoreCase)
@@ -27,7 +27,7 @@ public class LancamentoDomain
             Valor = normalizedValor,
             Tipo = normalizedTipo,
             Descricao = descricao ?? string.Empty,
-            DataCriacao = DateTime.UtcNow
+            DataCriacao = data
         };
     }
 }

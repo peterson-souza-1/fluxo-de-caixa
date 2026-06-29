@@ -6,13 +6,15 @@ services:
       - ACCEPT_EULA=Y
       - SA_PASSWORD=Your_strong_P@ssw0rd
       - MSSQL_PID=Express
+      - MSSQL_MEMORY_LIMIT_MB=2048
     ports:
       - 1433:1433
     healthcheck:
-      test: ["CMD", "/opt/mssql-tools/bin/sqlcmd", "-S", "localhost", "-U", "sa", "-P", "Your_strong_P@ssw0rd", "-Q", "SELECT 1"]
-      interval: 10s
-      timeout: 10s
-      retries: 10
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/1433>'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
 
   rabbitmq:
     image: rabbitmq:3.12-management
@@ -40,10 +42,49 @@ services:
       timeout: 10s
       retries: 10
 
+  migrations-lancamento:
+    build:
+      context: .
+      dockerfile: ./Lacamento/FluxoCaixa.Lancamento.Api/Dockerfile
+    container_name: fluxo-de-caixa-migrations-lancamento
+    entrypoint: >
+      sh -c "
+        echo 'Executando migrations para Lancamento API...' &&
+        dotnet ef database update 
+          --project Lacamento/FluxoCaixa.Lancamento.Api/FluxoCaixa.Lancamento.Api.csproj
+          --startup-project Lacamento/FluxoCaixa.Lancamento.Api/FluxoCaixa.Lancamento.Api.csproj &&
+        echo 'Migrations do Lancamento concluídas com sucesso!'
+      "
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      - ConnectionStrings__Lancamento=Server=sqlserver,1433;Database=FluxoCaixaLancamento;User Id=sa;Password=Your_strong_P@ssw0rd;TrustServerCertificate=True;
+
+  migrations-consolidado:
+    build:
+      context: .
+      dockerfile: ./ConsolidadoDiario/entrypoint/FluxoCaixa.ConsolidadoDiario.Api/Dockerfile
+    container_name: fluxo-de-caixa-migrations-consolidado
+    entrypoint: >
+      sh -c "
+        echo 'Executando migrations para ConsolidadoDiario...' &&
+        dotnet ef database update 
+          --project ConsolidadoDiario/infra/FluxoCaixa.ConsolidadoDiario.Infra/FluxoCaixa.ConsolidadoDiario.Infra.csproj
+          --startup-project ConsolidadoDiario/entrypoint/FluxoCaixa.ConsolidadoDiario.Api/FluxoCaixa.ConsolidadoDiario.Api.csproj &&
+        echo 'Migrations do ConsolidadoDiario concluídas com sucesso!'
+      "
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      - ConnectionStrings__ConsolidadoDiario=Server=sqlserver,1433;Database=FluxoCaixaConsolidadoDiario;User Id=sa;Password=Your_strong_P@ssw0rd;TrustServerCertificate=True;
+   
+
   lancamento-api:
     build:
-      context: ./Lacamento/FluxoCaixa.Lancamento.Api
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./Lacamento/FluxoCaixa.Lancamento.Api/Dockerfile
     container_name: fluxo-de-caixa-lancamento-api
     depends_on:
       sqlserver:
@@ -60,10 +101,32 @@ services:
     ports:
       - 5000:80
 
+  consolidado-api:
+    build:
+      context: .
+      dockerfile: ./ConsolidadoDiario/entrypoint/FluxoCaixa.ConsolidadoDiario.Api/Dockerfile
+    container_name: fluxo-de-caixa-consolidado-api
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_URLS=http://+:80
+      - ConnectionStrings__ConsolidadoDiario=Server=sqlserver,1433;Database=FluxoCaixaConsolidadoDiario;User Id=sa;Password=Your_strong_P@ssw0rd;TrustServerCertificate=True;
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Username=guest
+      - RabbitMQ__Password=guest
+      - Redis__Configuration=redis:6379
+    ports:
+      - 5001:80
+
   consolidado-worker:
     build:
-      context: ./ConsolidadoDiario/entrypoint/FluxoCaixa.ConsolidadoDiario.Worker
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./ConsolidadoDiario/entrypoint/FluxoCaixa.ConsolidadoDiario.Worker/Dockerfile
     container_name: fluxo-de-caixa-consolidado-worker
     depends_on:
       rabbitmq:

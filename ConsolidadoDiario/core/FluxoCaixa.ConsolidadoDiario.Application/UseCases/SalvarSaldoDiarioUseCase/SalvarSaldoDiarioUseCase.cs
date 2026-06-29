@@ -1,7 +1,7 @@
 using FluxoCaixa.ConsolidadoDiario.Domain.Entities;
 using FluxoCaixa.ConsolidadoDiario.Domain.Repository;
 
-namespace FluxoCaixa.ConsolidadoDiario.Application.UseCases.SalvarSaldoDiarioUseCase;
+namespace FluxoCaixa.ConsolidadoDiario.Application.UseCases.SalvarSaldoDiario;
 
 public sealed class SalvarSaldoDiarioUseCase
 {
@@ -14,12 +14,11 @@ public sealed class SalvarSaldoDiarioUseCase
 
     public async Task ExecuteAsync(SalvarSaldoDiarioRequest request, CancellationToken cancellationToken)
     {
-        var ultimoSaldo = await _repository.GetUltimoSaldoDiarioAsync(cancellationToken);
+        var ultimoSaldo = await _repository.GetSaldoDiarioAsync(request.Data, cancellationToken);
 
-        var saldo = ultimoSaldo != null ? ultimoSaldo.Saldo : 0;
-
-        var saldoDiario = new SaldoDiario(request.Data, saldo + request.Saldo, request.CorrelationId);
-
+        var saldoDiario = SaldoDiario.CriarComBaseNoLancamento(
+            ultimoSaldo, request.Saldo, request.Data, request.CorrelationId);
+ 
         await _repository.SaveSaldoDiarioAsync(saldoDiario, cancellationToken);
     }
 }

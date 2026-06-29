@@ -23,7 +23,7 @@ public static class CriarLancamentoEndpoint
         var result = await handler.ExecuteAsync(request, cancellationToken);
 
         if (result.IsSuccess)
-            return Results.Created($"/lancamentos/{result.Value.Id}", result.Value);
+            return Results.Created($"/lancamentos/{result.Value.CorrelationId}", result.Value);
 
         return result.Status switch
         {
